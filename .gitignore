@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+logs/
+data/
+.venv/
+venv/
+*.log
+sync-to-netlify.sh

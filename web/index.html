@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <title>Grok Bot</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div id="error-bar" class="error-bar" style="display:none"></div>
+
+  <div id="home" class="screen">
+    <div class="navbar">
+      <div class="title">Grok Bot ›</div>
+    </div>
+    <div class="balance tabular">
+      <span id="balance">$0.00</span>
+      <span id="mode-pill" class="paper-pill">PAPER</span>
+    </div>
+    <div id="pct" class="pct tabular">+0.00% · 1.00×</div>
+    <div class="card" style="padding:0; overflow:hidden">
+      <canvas id="chart" height="180"></canvas>
+    </div>
+    <div class="card">
+      <h3>Activity</h3>
+      <div id="activity"><div class="empty">Nothing yet tonight</div></div>
+    </div>
+  </div>
+
+  <div id="agents" class="screen" style="display:none">
+    <div class="navbar"><div class="title">Agents</div></div>
+    <div class="card"><h3>Pipeline</h3>
+      <div class="row"><span><span class="agent-dot"></span>Scanner</span><span style="color:var(--secondary)">running</span></div>
+      <div class="row"><span><span class="agent-dot"></span>Auditor</span><span style="color:var(--secondary)">running</span></div>
+      <div class="row"><span><span class="agent-dot"></span>Analyst</span><span style="color:var(--secondary)">running</span></div>
+      <div class="row"><span><span class="agent-dot"></span>Executor</span><span style="color:var(--secondary)">running</span></div>
+      <div class="row"><span><span class="agent-dot"></span>Risk</span><span style="color:var(--secondary)">running</span></div>
+    </div>
+  </div>
+
+  <div id="activity-screen" class="screen" style="display:none">
+    <div class="navbar"><div class="title">Activity</div></div>
+    <div class="card" id="activity-full"><div class="empty">Nothing yet tonight</div></div>
+  </div>
+
+  <div id="account" class="screen" style="display:none">
+    <div class="navbar"><div class="title">Account</div></div>
+    <div class="card">
+      <div class="row"><span>Mode</span><span id="acc-mode">PAPER</span></div>
+      <div class="row"><span>FOMO profile</span>
+        <a id="profile-link" href="https://fomo.family/profile/eroc88347?source=share_link&r=savipww" style="color:var(--blue)">@eroc88347</a>
+      </div>
+      <div class="row"><span>Invite</span>
+        <a href="https://fomo.family/r/savipww" style="color:var(--blue)">Copy link</a>
+      </div>
+    </div>
+    <p style="color:var(--tertiary);font-size:13px;padding:0 16px">
+      Settings and mode switches work via Telegram commands while on Plan B.
+    </p>
+  </div>
+
+  <nav class="tabbar">
+    <div class="tab active" data-screen="home">Home</div>
+    <div class="tab" data-screen="agents">Agents</div>
+    <div class="tab" data-screen="activity-screen">Activity</div>
+    <div class="tab" data-screen="account">Account</div>
+  </nav>
+
+  <script src="chart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

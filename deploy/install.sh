@@ -33,6 +33,5 @@ ln -sf "$APP/deploy/setup-telegram.sh" /usr/local/bin/desk-setup
 systemctl enable desk
 echo
 echo "Done. Next:"
-echo "  1) nano $APP/.env        (TG_TOKEN, OWNER_CHAT_ID, FOMO_REF ...)"
-echo "  2) systemctl start desk"
-echo "  3) journalctl -u desk -f  (live log)"
+echo "  1) desk-setup              (Telegram-Token eintragen + Desk starten)"
+echo "  2) journalctl -u desk -f   (Live-Log)"

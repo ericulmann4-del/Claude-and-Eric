@@ -19,6 +19,9 @@ from telegram import Notifier
 from agents import scanner, auditor, analyst, executor, risk
 import api
 
+# logs/ is git-ignored, so it does not exist on a fresh VPS checkout
+(Path(__file__).parent / "logs").mkdir(exist_ok=True)
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(name)s %(levelname)s %(message)s",
@@ -31,6 +34,31 @@ logging.basicConfig(
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 log = logging.getLogger("main")
+
+# LIVE gate: minimum PAPER history before real money
+LIVE_MIN_PAPER_TRADES = 10
+LIVE_MIN_PAPER_HOURS = 24
+
+
+async def _live_price(mint: str) -> float | None:
+    import httpx
+    import fields
+    try:
+        async with httpx.AsyncClient() as client:
+            r = await client.get(f"https://api.dexscreener.com/tokens/v1/solana/{mint}", timeout=10)
+            r.raise_for_status()
+            pair = fields.dex_pair(r.json())
+            return fields.dex_price_usd(pair) if pair else None
+    except Exception:
+        return None
+
+
+async def apply_setting(database, key: str, value, who: str = "telegram") -> tuple[bool, str]:
+    """Validate + set in memory + save to DB so it survives a restart."""
+    ok, msg = config.set_setting(key, value, who=who)
+    if ok and key not in config.NOT_PERSISTED:
+        await dbmod.set_setting(database, key, config.get(key), who)
+    return ok, msg
 
 
 async def handle_command(cmd: str, text: str, chat_id: int, database, notifier: Notifier) -> None:
@@ -45,7 +73,28 @@ async def handle_command(cmd: str, text: str, chat_id: int, database, notifier: 
     # ----- callbacks -----
     if cmd.startswith("callback:bought:"):
         mint = cmd.split(":", 2)[2]
-        await notifier.send(f"Marked bought: {mint[:8]}… (LIVE fill)")
+        if await database.fetchone("SELECT id FROM positions WHERE mint=? AND closed_at IS NULL", (mint,)):
+            await notifier.send(f"{mint[:8]}… is already on the desk.")
+            return
+        sig = await database.fetchone(
+            "SELECT * FROM signals WHERE mint=? AND status='sent' ORDER BY ts DESC LIMIT 1", (mint,)
+        )
+        if not sig:
+            await notifier.send(f"No open signal for {mint[:8]}…")
+            return
+        price = await _live_price(mint) or sig["price"]
+        stop = config.get_float("risk.stop_pct")
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        await database.execute(
+            "INSERT INTO positions(mint, opened_at, entry_price, size_usd, peak_price, stop_price, trail_active, mode, stop_pct) "
+            "VALUES(?,?,?,?,?,?,0,?,?)",
+            (mint, ts, price, sig["size_usd"], price, price * (1 - stop / 100), sig["mode"], stop),
+        )
+        await database.execute("UPDATE signals SET status='bought' WHERE id=?", (sig["id"],))
+        await notifier.send(
+            f"Tracking {mint[:8]}… · ${sig['size_usd']:.2f} @ {price:.6g}\n"
+            f"Risk watches it now (stop -{stop:g}%)."
+        )
         return
     if cmd.startswith("callback:skip:"):
         mint = cmd.split(":", 2)[2]
@@ -76,11 +125,11 @@ async def handle_command(cmd: str, text: str, chat_id: int, database, notifier: 
         return
 
     if low in ("paper", "/paper"):
-        ok, msg = config.set_setting("desk.mode", "PAPER", who="telegram")
+        ok, msg = await apply_setting(database, "desk.mode", "PAPER")
         await notifier.send(msg)
         return
 
-    if low.startswith("live") or low == "/live":
+    if raw != "LIVE" and low in ("live", "/live"):
         await notifier.send("Type LIVE (all caps) to confirm switch to LIVE mode.")
         return
 
@@ -94,15 +143,20 @@ async def handle_command(cmd: str, text: str, chat_id: int, database, notifier: 
         )
         n_trades = paper_trades["n"] if paper_trades else 0
         n_scans = paper_scans["n"] if paper_scans else 0
-        if n_trades == 0 and n_scans < 5:
+        span = await database.fetchone(
+            "SELECT (julianday(MAX(ts)) - julianday(MIN(ts))) * 24 AS h FROM scans"
+        )
+        hours = (span["h"] or 0) if span else 0
+        need_trades, need_hours = LIVE_MIN_PAPER_TRADES, LIVE_MIN_PAPER_HOURS
+        if n_trades < need_trades or hours < need_hours:
             await notifier.send(
                 "LIVE blocked.\n"
-                "You need at least one full PAPER night first "
-                "(closed PAPER trades or a night of scanning activity).\n"
-                "Stay in PAPER, let the desk run overnight, then try again."
+                f"PAPER track record: {n_trades}/{need_trades} closed trades, "
+                f"{hours:.0f}/{need_hours}h of scanning.\n"
+                "Stay in PAPER until both are reached."
             )
             return
-        ok, msg = config.set_setting("desk.mode", "LIVE", who="telegram")
+        ok, msg = await apply_setting(database, "desk.mode", "LIVE")
         await notifier.send(f"{msg}\nPAPER night check passed ({n_trades} closed PAPER trades).")
         return
 
@@ -186,14 +240,14 @@ async def handle_command(cmd: str, text: str, chat_id: int, database, notifier: 
         m = re.search(r"([\d.]+)", low)
         if m:
             val = float(m.group(1))
-            ok, msg = config.set_setting("risk.stop_pct", val, who="telegram")
+            ok, msg = await apply_setting(database, "risk.stop_pct", val)
             await notifier.send(msg)
         return
 
     if low.startswith("stack "):
         try:
             val = float(low.split()[1])
-            ok, msg = config.set_setting("desk.paper_start_stack", val, who="telegram")
+            ok, msg = await apply_setting(database, "desk.paper_start_stack", val)
             await notifier.send(msg)
         except Exception:
             await notifier.send("Usage: stack 1240")
@@ -231,7 +285,7 @@ async def handle_command(cmd: str, text: str, chat_id: int, database, notifier: 
                         try:
                             val = float(parts[1+n])
                             cfg_key = SETTERS[key_name]
-                            ok, msg = config.set_setting(cfg_key, val, who="telegram")
+                            ok, msg = await apply_setting(database, cfg_key, val)
                             await notifier.send(msg if ok else f"Failed: {msg}")
                             return
                         except (ValueError, IndexError):

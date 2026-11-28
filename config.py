@@ -130,6 +130,16 @@ _change_log: list[dict] = []
 PAUSED: set[str] = set()
 
 
+def _num(value: Any) -> int | float:
+    """12 -> 12, "12.0" -> 12, 12.5 -> 12.5 (never silently truncate)."""
+    f = float(value)
+    return int(f) if f.is_integer() else f
+
+
+# Settings that are NOT restored after a restart (desk always boots in PAPER).
+NOT_PERSISTED = {"desk.mode"}
+
+
 def get(key: str, default: Any = None) -> Any:
     return _settings.get(key, DEFAULTS.get(key, default))
 
@@ -139,7 +149,7 @@ def get_float(key: str) -> float:
 
 
 def get_int(key: str) -> int:
-    return int(get(key))
+    return int(float(get(key)))
 
 
 def get_bool(key: str) -> bool:
@@ -164,9 +174,9 @@ def set_setting(key: str, value: Any, who: str = "system") -> tuple[bool, str]:
         value = str(value).lower() in ("1", "true", "yes", "on")
     elif isinstance(orig, int) and not isinstance(orig, bool):
         try:
-            value = int(value)
+            value = _num(value)
         except (TypeError, ValueError):
-            return False, f"{key} must be an integer"
+            return False, f"{key} must be a number"
     elif isinstance(orig, float):
         try:
             value = float(value)
@@ -200,12 +210,12 @@ def set_setting(key: str, value: Any, who: str = "system") -> tuple[bool, str]:
 
 def load_from_db(rows: list[tuple[str, str]]) -> None:
     for key, value in rows:
-        if key in DEFAULTS:
+        if key in DEFAULTS and key not in NOT_PERSISTED:
             orig = DEFAULTS[key]
             if isinstance(orig, bool):
                 _settings[key] = value.lower() in ("1", "true", "yes", "on")
             elif isinstance(orig, int) and not isinstance(orig, bool):
-                _settings[key] = int(value)
+                _settings[key] = _num(value)
             elif isinstance(orig, float):
                 _settings[key] = float(value)
             else:

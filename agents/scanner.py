@@ -50,17 +50,14 @@ async def _dex_batch(client: httpx.AsyncClient, mints: list[str]) -> dict[str, d
         r = await client.get(url, timeout=15)
         r.raise_for_status()
         data = r.json()
-        out = {}
+        by_mint: dict[str, list] = {}
         if isinstance(data, list):
             for pair in data:
                 m = fields.dex_mint(pair)
-                if not m:
-                    continue
-                # keep highest liquidity
-                prev = out.get(m)
-                if prev is None or (fields.dex_liquidity_usd(pair) or 0) > (fields.dex_liquidity_usd(prev) or 0):
-                    out[m] = pair
-        return out
+                if m:
+                    by_mint.setdefault(m, []).append(pair)
+        # prefer the PumpSwap pair (that is the graduation pool), else highest liquidity
+        return {m: fields.dex_pair(pairs) for m, pairs in by_mint.items()}
     except Exception as e:
         log.warning("dex batch error: %s", e)
         return {}
@@ -124,7 +121,10 @@ async def process_waiting_room(client: httpx.AsyncClient, database) -> None:
         # update name/symbol/pool from dex if missing
         meta["name"] = meta.get("name") or fields.dex_name(pair)
         meta["symbol"] = meta.get("symbol") or fields.dex_symbol(pair)
-        meta["pool"] = meta.get("pool") or fields.dex_pool(pair)
+        # Always take the pool ADDRESS from DexScreener. PumpPortal's "pool" field is not
+        # guaranteed to be an address (e.g. "pump-amm"); a wrong pool makes the Auditor's
+        # liquidity layer return "no data" and lets the pool inflate the top-10 check.
+        meta["pool"] = fields.dex_pool(pair) or meta.get("pool")
 
         liq = fields.dex_liquidity_usd(pair) or 0
         h1 = fields.dex_price_change_h1(pair) or 0

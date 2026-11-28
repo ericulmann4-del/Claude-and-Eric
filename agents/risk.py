@@ -64,6 +64,9 @@ async def poll_positions(database, notifier) -> None:
 
     for pos in positions:
         mint = pos["mint"]
+        if pos.get("exit_reason"):
+            # LIVE exit already alerted; waiting for the owner to press "Sold"
+            continue
         pair = pairs.get(mint)
         if not pair:
             continue

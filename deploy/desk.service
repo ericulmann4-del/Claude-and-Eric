@@ -1,0 +1,21 @@
+[Unit]
+Description=Trading Desk (5 agents + Telegram)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=desk
+WorkingDirectory=/opt/trading-desk
+ExecStart=/opt/trading-desk/.venv/bin/python main.py
+Restart=always
+RestartSec=10
+# stop crash loops from spamming: max 10 restarts in 5 minutes
+StartLimitIntervalSec=300
+StartLimitBurst=10
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

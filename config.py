@@ -78,7 +78,7 @@ DEFAULTS: dict[str, Any] = {
     "desk.paper_start_stack": 200,
     "desk.report_time": "08:00",
     "desk.notifier": "telegram",
-    "desk.rpc_url": "https://api.mainnet-beta.solana.com",
+    "desk.rpc_url": os.getenv("SOLANA_RPC_URL", "") or "https://api.mainnet-beta.solana.com",
     "desk.push_rejects": False,
     "desk.fees_ref_discount": 0.10,
     "desk.fomo_handle": "eroc88347",

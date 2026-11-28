@@ -2,7 +2,7 @@
 THE ONLY place FOMO URLs are built.
 Every Buy / Sell button, push, Activity row, Coin screen and report link comes from here.
 
-Referral: set FOMO_REF=<your code> in .env. Without it, links carry no referral.
+Referral: Er42773 by default. Override with FOMO_REF=<code> in .env (empty FOMO_REF= disables it).
 """
 
 from __future__ import annotations
@@ -19,7 +19,8 @@ CHAIN_ID = {
     "bnb": 56,
 }
 
-REF = os.getenv("FOMO_REF", "").strip()
+DEFAULT_REF = "Er42773"  # Eric's own FOMO referral code
+REF = os.getenv("FOMO_REF", DEFAULT_REF).strip()
 
 SIGNUP_URL = f"https://fomo.family/r/{REF}" if REF else "https://fomo.family"
 

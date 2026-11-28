@@ -8,7 +8,7 @@ __pycache__/
 *.db-shm
 logs/
 data/
-.venv/
+.venv
 venv/
 *.log
 sync-to-netlify.sh

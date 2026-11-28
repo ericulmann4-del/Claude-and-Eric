@@ -16,12 +16,21 @@ def run(coro):
     return asyncio.run(coro)
 
 
-def test_links_without_ref(monkeypatch):
+def test_links_default_is_erics_ref(monkeypatch):
     monkeypatch.delenv("FOMO_REF", raising=False)
     import links
     importlib.reload(links)
     url = links.coin_url("MINT123")
-    assert "r=" not in url and "savipww" not in url
+    assert "r=Er42773" in url and "savipww" not in url
+    assert links.SIGNUP_URL == "https://fomo.family/r/Er42773"
+
+
+def test_links_ref_can_be_disabled(monkeypatch):
+    monkeypatch.setenv("FOMO_REF", "")
+    import links
+    importlib.reload(links)
+    url = links.coin_url("MINT123")
+    assert "r=" not in url
     assert url.startswith("https://fomo.family/coin?address=MINT123&chainId=1399811149")
 
 

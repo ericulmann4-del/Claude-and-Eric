@@ -3,11 +3,13 @@
 # Usage on the server:  desk-setup
 set -euo pipefail
 ENV=/opt/trading-desk/.env
-echo "Telegram-Bot-Token von @BotFather einfügen (Eingabe bleibt unsichtbar), dann Enter:"
-read -rs TOKEN
+echo "Telegram-Bot-Token (oder die ganze BotFather-Nachricht) einfügen – Eingabe bleibt unsichtbar – dann Enter:"
+read -rs RAW
 echo
-# Windows paste can add \r, spaces or quotes – strip everything that can't be in a token
-TOKEN="$(printf '%s' "$TOKEN" | tr -cd 'A-Za-z0-9:_-')"
+# Accept the bare token OR the whole BotFather message: pick the token pattern out of it.
+TOKEN="$(printf '%s' "$RAW" | grep -oE '[0-9]{6,}:[A-Za-z0-9_-]{30,}' | head -1 || true)"
+[ -n "$TOKEN" ] || TOKEN="$(printf '%s' "$RAW" | tr -cd 'A-Za-z0-9:_-')"
+unset RAW
 if ! [[ "$TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]]; then
   echo "Das sieht nicht wie ein Bot-Token aus (Format 123456789:ABC...)."
   if [ -z "$TOKEN" ]; then

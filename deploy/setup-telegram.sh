@@ -6,8 +6,17 @@ ENV=/opt/trading-desk/.env
 echo "Telegram-Bot-Token von @BotFather einfügen (Eingabe bleibt unsichtbar), dann Enter:"
 read -rs TOKEN
 echo
+# Windows paste can add \r, spaces or quotes – strip everything that can't be in a token
+TOKEN="$(printf '%s' "$TOKEN" | tr -cd 'A-Za-z0-9:_-')"
 if ! [[ "$TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]]; then
-  echo "Das sieht nicht wie ein Bot-Token aus (Format 123456789:ABC...). Nochmal: desk-setup"
+  echo "Das sieht nicht wie ein Bot-Token aus (Format 123456789:ABC...)."
+  if [ -z "$TOKEN" ]; then
+    echo "Es kam GAR NICHTS an – die Zwischenablage war leer. Token neu kopieren."
+  else
+    echo "Angekommen: ${#TOKEN} Zeichen, beginnt mit '${TOKEN:0:4}', Doppelpunkt: $([[ $TOKEN == *:* ]] && echo ja || echo NEIN)"
+    echo "(Ein Bot-Token hat ca. 46 Zeichen und einen Doppelpunkt.)"
+  fi
+  echo "Nochmal: desk-setup"
   exit 1
 fi
 if curl -fsS "https://api.telegram.org/bot${TOKEN}/getMe" >/dev/null; then

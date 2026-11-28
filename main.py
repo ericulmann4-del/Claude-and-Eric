@@ -467,7 +467,12 @@ async def handle_command(cmd: str, text: str, chat_id: int, database, notifier: 
 async def night_report_loop(database, notifier) -> None:
     """Run the morning report once per day at settings.report_time."""
     import report as reportmod
-    last_sent: str | None = None
+    # Don't fire the report just because the desk (re)started after report_time.
+    _now = datetime.now(timezone.utc)
+    _hh, _mm = map(int, config.get("desk.report_time", "08:00").split(":"))
+    last_sent: str | None = (
+        _now.strftime("%Y-%m-%d") if _now >= _now.replace(hour=_hh, minute=_mm, second=0, microsecond=0) else None
+    )
     while not bus.shutdown_event.is_set():
         try:
             now = datetime.now(timezone.utc)

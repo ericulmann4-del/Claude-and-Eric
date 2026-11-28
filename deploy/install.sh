@@ -29,6 +29,7 @@ chown -R desk:desk "$APP"
 
 cp deploy/desk.service /etc/systemd/system/desk.service
 systemctl daemon-reload
+ln -sf "$APP/deploy/setup-telegram.sh" /usr/local/bin/desk-setup
 systemctl enable desk
 echo
 echo "Done. Next:"

@@ -30,8 +30,10 @@ chown -R desk:desk "$APP"
 cp deploy/desk.service /etc/systemd/system/desk.service
 systemctl daemon-reload
 ln -sf "$APP/deploy/setup-telegram.sh" /usr/local/bin/desk-setup
+ln -sf "$APP/deploy/setup-web.sh" /usr/local/bin/desk-web
 systemctl enable desk
 echo
 echo "Done. Next:"
 echo "  1) desk-setup              (Telegram-Token eintragen + Desk starten)"
-echo "  2) journalctl -u desk -f   (Live-Log)"
+echo "  2) desk-web                (Handy-App online stellen, zeigt den Link)"
+echo "  3) journalctl -u desk -f   (Live-Log)"

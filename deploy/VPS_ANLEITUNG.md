@@ -12,6 +12,13 @@ nano /opt/trading-desk/.env      # TG_TOKEN (neu!), OWNER_CHAT_ID, FOMO_REF eint
 systemctl start desk
 ```
 
+## Handy-App online stellen
+```bash
+desk-web
+```
+Zeigt am Ende den Link für das iPhone (Safari öffnen → Teilen → Zum Home-Bildschirm).
+In der Hetzner-Firewall müssen dafür Port 80 und 443 offen sein.
+
 ## Täglich nützlich
 | Was | Befehl |
 |---|---|
